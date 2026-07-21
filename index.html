@@ -332,7 +332,8 @@
                     clientesRaw.forEach(row => {
                         const asesor = String(getVal(row, ['ASESOR']) || "").trim().toUpperCase();
                         const nomClien = String(getVal(row, ['NAME CLIENT', 'CLIENTE']) || "").trim().toUpperCase();
-                        if (asesor.includes('MERY LARA') && nomClien) {
+                        // Filtrar estrictamente por PILAR OYARCE
+                        if (asesor.includes('PILAR OYARCE') && nomClien) {
                             CARTERA_DINAMICA_ASESOR.push(nomClien);
                         }
                     });
@@ -340,13 +341,9 @@
                 
                 if (CARTERA_DINAMICA_ASESOR.length === 0) {
                     CARTERA_DINAMICA_ASESOR = [
-                        'GREEN PERU', 'AGRO EMPAQUES', 'OREGON FOOD', 'VERMI - VERDE PURO', 'PACKING DEL CARMEN',
-                        'ESMERALDA CORP', 'QUEIROLO', 'GREENCLOVER', 'WHITE ROLLING PIN S.R.L.', 'COSTA VIVA',
-                        'NUNA TERRA', 'SUTRIMEX PERU SAC', 'INVERSIONES FRIGORIFICAS PRC SAC',
-                        'LABORATORIOS MEDICO BIOLOGICOS H. COLICHON SAC', 'LA CAMPIÑA PERU SAC', 'LAIVE S A',
-                        'GLORIA S.A.', 'PROCESADORA TORRE BLANCA S.A.C', 'ASEPTIC PERUVIAN FRUIT S.A.',
-                        'FOODSMART S.A.C', 'AQU ANQA S.A.C.', 'PIZZA RAUL E.I.R.L.', 'P&D ANDINA ALIMENTOS S.A.',
-                        'AGRICOLA SANTA AZUL S.A.C.', 'LACTEOS PIAMONTE SAC'
+                        'SAN FERNANDO', 'REDONDOS', 'ARA EXPORT', 'BIMBO', 'ALIOVO', 
+                        'AIB', 'PACCU S A', 'ARA FOODS', 'SOLUTANKS DEL PERU SAC', 
+                        'BRANCHOUT FOOD', 'ALICORP S.A.A.'
                     ];
                 }
 
