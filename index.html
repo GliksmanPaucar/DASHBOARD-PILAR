@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Comercial - PILAR OYARCE</title>
+    
+    <script>
+        if (localStorage.getItem('color-theme') === 'dark' || (!('color-theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            document.documentElement.classList.add('dark');
+        } else {
+            document.documentElement.classList.remove('dark');
+        }
+    </script>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = { darkMode: 'class', }
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        
+        .c-tab-content { display: none; }
+        .c-tab-content.active { display: block; animation: fadeIn 0.3s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        .dark ::-webkit-scrollbar-thumb { background: #475569; }
+        .dark ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+    </style>
+</head>
+<body class="bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-200 h-screen flex flex-col overflow-hidden transition-colors duration-200">
+
+    <div id="loading-overlay" class="fixed inset-0 bg-slate-900/95 z-[100] flex flex-col items-center justify-center text-white transition-opacity duration-300">
+        <i class="fa-solid fa-circle-notch fa-spin text-5xl mb-4 text-rose-500"></i>
+        <h2 class="text-2xl font-bold tracking-widest">PILAR OYARCE</h2>
+        <p class="text-sm text-slate-400 mt-2">Cargando cartera de clientes exclusiva...</p>
+    </div>
+
+    <!-- Encabezado Personalizado para Pilar Oyarce -->
+    <header class="bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 px-6 py-4 flex items-center justify-between shrink-0 shadow-sm z-10 transition-colors duration-200">
+        <div class="flex items-center gap-4">
+            <div class="bg-rose-600 p-2.5 rounded-full text-white shadow-md">
+                <i class="fa-solid fa-user-tie text-xl w-6 text-center"></i>
+            </div>
+            <div>
+                <h2 class="text-2xl font-black text-rose-700 dark:text-rose-500 leading-tight tracking-tight">PILAR OYARCE</h2>
+                <p class="text-xs text-slate-500 dark:text-slate-400 font-bold uppercase tracking-widest mt-0.5">Dashboard Comercial SPARTAN</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-4">
+            <div class="bg-rose-50 dark:bg-rose-900/30 text-rose-700 dark:text-rose-400 text-xs font-bold px-3 py-1.5 rounded-md items-center gap-2 border border-rose-100 dark:border-rose-800/50 cursor-pointer hover:bg-rose-100 dark:hover:bg-rose-900/50 transition hidden sm:flex shadow-sm" onclick="fetchRealData()">
+                <i class="fa-solid fa-rotate-right"></i> Sincronizar Datos
+            </div>
+            <button onclick="toggleTheme()" class="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-600 transition shadow-sm">
+                <i class="fa-solid fa-moon dark:hidden"></i>
+                <i class="fa-solid fa-sun hidden dark:block"></i>
+            </button>
+        </div>
+    </header>
+
+    <main class="flex-1 overflow-y-auto p-4 md:p-6">
+        
+        <!-- Filtros Principales -->
+        <div class="bg-white dark:bg-slate-800 rounded-xl shadow-sm p-5 border border-slate-200 dark:border-slate-700 mb-6 border-t-4 border-t-rose-500">
+            <div class="flex flex-col md:flex-row gap-4">
+                <div class="flex-1">
+                    <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 mb-1.5 uppercase tracking-wider"><i class="fa-regular fa-building mr-1"></i> 1. Seleccionar Cliente de tu Cartera</label>
+                    <div class="relative">
+                        <select id="sel-cliente" onchange="updateSedeDropdown()" class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 text-slate-900 dark:text-white rounded-lg p-2.5 text-sm focus:ring-rose-500 focus:border-rose-500 appearance-none font-medium shadow-sm cursor-pointer"><option value="">-- Cargando clientes... --</option></select>
+                        <div class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-slate-400"><i class="fa-solid fa-chevron-down text-xs"></i></div>
+                    </div>
+                </div>
+                <div class="flex-1">
+                    <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 mb-1.5 uppercase tracking-wider"><i class="fa-solid fa-location-dot mr-1"></i> 2. Seleccionar Sede</label>
+                    <div class="relative">
+                        <select id="sel-sede" onchange="renderClientProfile()" disabled class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 text-slate-900 dark:text-white rounded-lg p-2.5 text-sm focus:ring-rose-500 focus:border-rose-500 appearance-none font-medium shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"><option value="">-- Elige una sede --</option></select>
+                        <div class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-slate-400"><i class="fa-solid fa-chevron-down text-xs"></i></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Estado Vacío -->
+        <div id="cliente-empty-state" class="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-16 flex flex-col items-center justify-center text-center">
+            <div class="w-20 h-20 bg-rose-50 dark:bg-rose-900/30 rounded-full flex items-center justify-center mb-4 text-rose-500 dark:text-rose-400 text-4xl">
+                <i class="fa-solid fa-handshake"></i>
+            </div>
+            <h3 class="text-xl font-bold text-slate-800 dark:text-slate-200">¡Hola, Pilar!</h3>
+            <p class="text-sm text-slate-500 dark:text-slate-400 mt-2 max-w-sm">Utiliza los selectores de arriba para escoger uno de tus clientes asignados y visualizar todo su resumen de operaciones y equipos.</p>
+        </div>
+
+        <!-- Dashboard del Cliente (Oculto hasta seleccionar) -->
+        <div id="cliente-profile-wrapper" class="hidden space-y-6 pb-10">
+            
+            <!-- KPIs Rápidos -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div class="bg-white dark:bg-slate-800 rounded-xl p-5 border border-slate-200 dark:border-slate-700 shadow-sm relative overflow-hidden flex items-center justify-between">
+                    <div class="absolute left-0 top-0 bottom-0 w-1.5 bg-sky-500"></div>
+                    <div class="pl-2">
+                        <span class="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">Equipos Instalados</span>
+                        <h3 class="text-3xl font-black text-slate-800 dark:text-slate-100 mt-1" id="kpi-equipos">0</h3>
+                        <p class="text-[10px] text-sky-600 dark:text-sky-400 font-bold mt-1">En calidad de comodato</p>
+                    </div>
+                    <div class="text-sky-100 dark:text-sky-900/50 text-4xl mr-2"><i class="fa-solid fa-pump-soap"></i></div>
+                </div>
+                <div class="bg-white dark:bg-slate-800 rounded-xl p-5 border border-slate-200 dark:border-slate-700 shadow-sm relative overflow-hidden flex items-center justify-between">
+                    <div class="absolute left-0 top-0 bottom-0 w-1.5 bg-blue-500"></div>
+                    <div class="pl-2">
+                        <span class="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">Visitas Técnicas</span>
+                        <h3 class="text-3xl font-black text-slate-800 dark:text-slate-100 mt-1" id="kpi-visitas-tec">0</h3>
+                        <p class="text-[10px] text-blue-600 dark:text-blue-400 font-bold mt-1">Historial Realizado</p>
+                    </div>
+                    <div class="text-blue-100 dark:text-blue-900/50 text-4xl mr-2"><i class="fa-solid fa-screwdriver-wrench"></i></div>
+                </div>
+                <div class="bg-white dark:bg-slate-800 rounded-xl p-5 border border-slate-200 dark:border-slate-700 shadow-sm relative overflow-hidden flex items-center justify-between">
+                    <div class="absolute left-0 top-0 bottom-0 w-1.5 bg-purple-500"></div>
+                    <div class="pl-2">
+                        <span class="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">Visitas Posventa</span>
+                        <h3 class="text-3xl font-black text-slate-800 dark:text-slate-100 mt-1" id="kpi-visitas-pv">0</h3>
+                        <p class="text-[10px] text-purple-600 dark:text-purple-400 font-bold mt-1">Historial Realizado</p>
+                    </div>
+                    <div class="text-purple-100 dark:text-purple-900/50 text-4xl mr-2"><i class="fa-solid fa-handshake-angle"></i></div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 xl:grid-cols-4 gap-6">
+                <!-- Perfil Básico (Izquierda) -->
+                <div class="xl:col-span-1">
+                    <div class="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden h-full">
+                        <div class="p-5 border-b border-slate-100 dark:border-slate-700/50 bg-slate-50 dark:bg-slate-800/50">
+                            <h3 class="text-xl font-black text-slate-900 dark:text-white leading-tight" id="cp-cliente-name">Nombre Cliente</h3>
+                            <p class="text-sm text-blue-600 dark:text-blue-400 mt-0.5 font-bold"><i class="fa-solid fa-location-dot mr-1"></i> <span id="cp-sede-name">Sede</span></p>
+                        </div>
+                        <div class="p-5 space-y-4 text-sm">
+                            <div>
+                                <p class="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-1"><i class="fa-solid fa-clock-rotate-left mr-1"></i> Frecuencia Acordada</p>
+                                <p class="font-bold text-slate-800 dark:text-slate-200"><span id="cp-frecuencia" class="bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300 px-2 py-0.5 rounded text-xs">30 días</span></p>
+                            </div>
+                            <div>
+                                <p class="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-1"><i class="fa-solid fa-map mr-1"></i> Dirección</p>
+                                <p class="font-medium text-slate-700 dark:text-slate-300 text-xs" id="cp-direccion">Ubicación no registrada.</p>
+                            </div>
+                            <div class="border-t border-slate-100 dark:border-slate-700 pt-4">
+                                <p class="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-2"><i class="fa-solid fa-address-book mr-1"></i> Contacto Sede</p>
+                                <div class="bg-slate-50 dark:bg-slate-900/50 rounded-lg p-3 border border-slate-100 dark:border-slate-700">
+                                    <p class="font-bold text-slate-800 dark:text-slate-200 text-sm" id="cp-contacto-nombre">Sin asignar</p>
+                                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mb-2" id="cp-contacto-cargo">Cargo no registrado</p>
+                                    <div class="flex items-center gap-2 mt-1"><i class="fa-solid fa-phone text-slate-400 w-4 text-center text-xs"></i><p class="text-slate-600 dark:text-slate-300 font-medium text-xs" id="cp-contacto-tel">-</p></div>
+                                    <div class="flex items-center gap-2 mt-1"><i class="fa-solid fa-envelope text-slate-400 w-4 text-center text-xs"></i><p class="text-slate-600 dark:text-slate-300 font-medium text-[11px] truncate" id="cp-contacto-email">-</p></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Gráficos de Operaciones (Derecha) -->
+                <div class="xl:col-span-3 space-y-6">
+                    <div class="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-5">
+                        <div class="flex justify-between items-center mb-4">
+                            <div>
+                                <h3 class="text-sm font-extrabold text-slate-800 dark:text-slate-200 uppercase tracking-wider flex items-center gap-2"><i class="fa-solid fa-chart-column text-rose-500"></i> Historial Anual de Visitas</h3>
+                            </div>
+                            <div class="flex gap-1 bg-slate-100 dark:bg-slate-900 p-1 rounded-lg border border-slate-200 dark:border-slate-700" id="chart-year-selector"></div>
+                        </div>
+                        <div class="h-64 w-full"><canvas id="monthlyVisitsChart"></canvas></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Panel de Pestañas (Tablas de Datos) -->
+            <div class="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden">
+                <div class="flex border-b border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/80 overflow-x-auto hide-scroll">
+                    <button onclick="switchClientTab('c-visitas')" id="btn-c-visitas" class="c-tab-btn flex-1 px-4 sm:px-6 py-4 text-sm font-bold text-rose-600 dark:text-rose-400 border-b-2 border-rose-600 dark:border-rose-400 whitespace-nowrap bg-white dark:bg-slate-800 transition"><i class="fa-solid fa-list-check mr-1.5"></i> Registro de Visitas</button>
+                    <button onclick="switchClientTab('c-equipos')" id="btn-c-equipos" class="c-tab-btn flex-1 px-4 sm:px-6 py-4 text-sm font-bold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 border-b-2 border-transparent whitespace-nowrap transition hover:bg-slate-50 dark:hover:bg-slate-700/50"><i class="fa-solid fa-boxes-packing text-sky-500 mr-1.5"></i> Tabla Dinámica: Equipos e Inversión</button>
+                    <button onclick="switchClientTab('c-quimicos')" id="btn-c-quimicos" class="c-tab-btn flex-1 px-4 sm:px-6 py-4 text-sm font-bold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 border-b-2 border-transparent whitespace-nowrap transition hover:bg-slate-50 dark:hover:bg-slate-700/50"><i class="fa-solid fa-flask text-emerald-500 mr-1.5"></i> Productos Químicos</button>
+                </div>
+
+                <!-- Contenido: Visitas -->
+                <div id="c-visitas" class="c-tab-content active p-0">
+                    <div class="overflow-x-auto max-h-[400px] overflow-y-auto">
+                        <table class="w-full text-left border-collapse whitespace-nowrap">
+                            <thead class="sticky top-0 z-10"><tr class="bg-slate-100 dark:bg-slate-700 border-b border-slate-200 dark:border-slate-600 text-slate-500 dark:text-slate-300 text-[11px] font-bold uppercase tracking-wider"><th class="py-3 px-6">ID Programa</th><th class="py-3 px-6">Fecha</th><th class="py-3 px-6">Módulo / Tipo</th><th class="py-3 px-6">Técnico</th><th class="py-3 px-6 text-center">Estado</th></tr></thead>
+                            <tbody id="cp-table-visitas" class="divide-y divide-slate-100 dark:divide-slate-700/50 text-sm"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Contenido: Equipos (TABLA DINÁMICA CON INVERSIÓN) -->
+                <div id="c-equipos" class="c-tab-content p-0">
+                    <div class="p-4 bg-slate-50 dark:bg-slate-900/50 border-b border-slate-200 dark:border-slate-700 flex flex-col gap-4">
+                        <div class="flex justify-between items-center bg-white dark:bg-slate-800 p-3 rounded-lg border border-slate-200 dark:border-slate-700 shadow-sm">
+                            <div class="flex items-center gap-2">
+                                <i class="fa-solid fa-sack-dollar text-emerald-500 text-2xl"></i>
+                                <div>
+                                    <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Inversión Total en Sede</p>
+                                    <h4 class="text-xl font-black text-emerald-600 dark:text-emerald-400" id="lbl-total-inversion">$ 0.00</h4>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="flex flex-col md:flex-row gap-4 items-end">
+                            <div class="flex-1 w-full">
+                                <label class="block text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1">Tipo de Equipo</label>
+                                <select id="flt-eq-tipo" onchange="renderEquiposPivot()" class="w-full bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-800 dark:text-slate-200 rounded-lg p-2 text-xs focus:ring-rose-500 focus:border-rose-500 shadow-sm transition"><option value="">Todos los Tipos</option></select>
+                            </div>
+                            <div class="flex-1 w-full">
+                                <label class="block text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1">Área</label>
+                                <select id="flt-eq-area" onchange="renderEquiposPivot()" class="w-full bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-800 dark:text-slate-200 rounded-lg p-2 text-xs focus:ring-rose-500 focus:border-rose-500 shadow-sm transition"><option value="">Todas las Áreas</option></select>
+                            </div>
+                            <div class="flex-1 w-full">
+                                <label class="block text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1">Sub Área</label>
+                                <select id="flt-eq-subarea" onchange="renderEquiposPivot()" class="w-full bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-800 dark:text-slate-200 rounded-lg p-2 text-xs focus:ring-rose-500 focus:border-rose-500 shadow-sm transition"><option value="">Todas las Sub Áreas</option></select>
+                            </div>
+                            <div class="flex flex-col justify-end w-full md:w-auto">
+                                <button onclick="resetEquiposFilters()" class="w-full md:w-auto px-4 py-2 bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-lg text-xs font-bold hover:bg-slate-300 dark:hover:bg-slate-600 transition h-[34px]">Limpiar Filtros</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto max-h-[500px] overflow-y-auto">
+                        <table class="w-full text-left border-collapse whitespace-nowrap">
+                            <thead class="sticky top-0 z-10 shadow-sm">
+                                <tr class="bg-slate-100 dark:bg-slate-700 border-b border-slate-200 dark:border-slate-600 text-slate-500 dark:text-slate-300 text-[11px] font-bold uppercase tracking-wider">
+                                    <th class="py-3 px-6">Tipo de Equipo</th>
+                                    <th class="py-3 px-6 text-center">Cantidad</th>
+                                    <th class="py-3 px-6">Ubicaciones / Áreas</th>
+                                    <th class="py-3 px-6">Dilución / Dosificación</th>
+                                    <th class="py-3 px-6 text-right">Inversión Parcial</th>
+                                </tr>
+                            </thead>
+                            <tbody id="cp-table-equipos-pivot" class="text-sm divide-y divide-slate-100 dark:divide-slate-700/50 bg-white dark:bg-slate-800">
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Contenido: Productos Químicos -->
+                <div id="c-quimicos" class="c-tab-content p-0">
+                    <div class="p-4 bg-emerald-50 dark:bg-emerald-900/10 border-b border-emerald-100 dark:border-emerald-900/30">
+                        <p class="text-xs text-emerald-800 dark:text-emerald-400 font-medium"><i class="fa-solid fa-circle-info mr-1"></i> Tabla de dosificación y productos químicos implementados en esta sede.</p>
+                    </div>
+                    <div class="overflow-x-auto max-h-[400px] overflow-y-auto">
+                        <table class="w-full text-left border-collapse whitespace-nowrap">
+                            <thead class="sticky top-0 z-10"><tr class="bg-slate-100 dark:bg-slate-700 border-b border-slate-200 dark:border-slate-600 text-slate-500 dark:text-slate-300 text-[11px] font-bold uppercase tracking-wider"><th class="py-3 px-6">Producto</th><th class="py-3 px-6">Aplicación / Uso</th><th class="py-3 px-6">Dosificación</th><th class="py-3 px-6">Frecuencia Uso</th><th class="py-3 px-6 text-center">Estado</th></tr></thead>
+                            <tbody id="cp-table-quimicos" class="divide-y divide-slate-100 dark:divide-slate-700/50 text-sm">
+                                <tr><td colspan="5" class="text-center py-10 text-slate-400 font-medium italic"><i class="fa-solid fa-flask opacity-50 text-3xl mb-3 block"></i> No hay productos registrados.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <script>
+        function toggleTheme() {
+            if (document.documentElement.classList.contains('dark')) {
+                document.documentElement.classList.remove('dark');
+                localStorage.setItem('color-theme', 'light');
+            } else {
+                document.documentElement.classList.add('dark');
+                localStorage.setItem('color-theme', 'dark');
+            }
+            if(monthlyChartInstance) monthlyChartInstance.update();
+        }
+
+        const APP_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbww5HAoP7cLnhF4AmcQJLVY1d9RF1ZxRfmKVLokMwkp_kQpKovow8oURUUidzugYY6gzg/exec"; 
+
+        // Cartera estricta y exclusiva de PILAR OYARCE extraida de SPARTAN.xlsx
+        const CARTERA_PILAR_OYARCE = [
+            'SAN FERNANDO', 'REDONDOS', 'ARA EXPORT', 'BIMBO', 'ALIOVO', 
+            'AIB', 'PACCU S A', 'ARA FOODS', 'SOLUTANKS DEL PERU SAC', 
+            'BRANCHOUT FOOD', 'ALICORP S.A.A.'
+        ];
+
+        let dataProgramacionFull = []; 
+        let dataProgPvFull = []; 
+        let dataSedesExtendida = [];
+        let dataComodatoFull = [];
+        
+        let activeChartYear = new Date().getFullYear();
+        let monthlyChartInstance = null; 
+
+        function getVal(obj, possibleKeys) {
+            const keys = Object.keys(obj);
+            for(let key of possibleKeys) {
+                const found = keys.find(k => k.trim().toLowerCase() === key.toLowerCase());
+                if (found && obj[found] !== undefined && obj[found] !== null && obj[found] !== '') {
+                    return obj[found];
+                }
+            }
+            return null;
+        }
+
+        // Verifica si un cliente pertenece a Pilar Oyarce
+        function esClienteDePilar(clienteStr) {
+            if(!clienteStr) return false;
+            return CARTERA_PILAR_OYARCE.includes(clienteStr.trim().toUpperCase());
+        }
+
+        async function fetchRealData() {
+            const overlay = document.getElementById('loading-overlay');
+            overlay.style.display = 'flex';
+            setTimeout(() => overlay.classList.remove('opacity-0'), 10);
+
+            try {
+                const response = await fetch(APP_SCRIPT_URL, { mode: 'cors' });
+                if (!response.ok) throw new Error("Error en red");
+                const data = await response.json();
+                
+                const sedesRaw = data.sedes || data.SEDES || [];
+                const progRaw = data.programacion || data.PROGRAMACION || [];
+                const progPvRaw = data.programacion_pv || data['PROGRAMACION PV'] || []; 
+                const comodRaw = data.comodato || data.COMODATO || [];
+                const mantoRaw = data.mantenimiento || data.MANTENIMIENTO || [];
+
+                // Cargar SOLO sedes de los clientes de Pilar Oyarce
+                dataSedesExtendida = [];
+                sedesRaw.forEach(row => {
+                    const c = String(getVal(row, ['CLIENTE', 'Cliente']) || "").trim().toUpperCase();
+                    if (esClienteDePilar(c)) {
+                        dataSedesExtendida.push({
+                            cliente: c,
+                            sede: String(getVal(row, ['SEDE', 'Sede']) || "").trim().toUpperCase(),
+                            frecuencia: parseInt(getVal(row, ['FrecuenciaVisitaDias', 'Frecuencia'])) || 0,
+                            ubicacion: String(getVal(row, ['UbicaSedes', 'Ubicacion']) || "").trim(),
+                            contactoNombre: String(getVal(row, ['ContactoNombre']) || "").trim(),
+                            contactoCargo: String(getVal(row, ['ContactoCargo']) || "").trim(),
+                            contactoTelefono: String(getVal(row, ['ContactoTelefono']) || "").trim(),
+                            contactoCorreo: String(getVal(row, ['ContactoCorreo']) || "").trim()
+                        });
+                    }
+                });
+                dataSedesExtendida = dataSedesExtendida.filter(s => s.cliente && s.sede);
+
+                // Cargar SOLO programacion (Técnica) de Pilar Oyarce
+                dataProgramacionFull = [];
+                progRaw.forEach(row => {
+                    const c = String(getVal(row, ['Cliente', 'CLIENTE']) || "").trim().toUpperCase();
+                    if (esClienteDePilar(c)) {
+                        let f = getVal(row, ['Dia', 'Fecha']);
+                        dataProgramacionFull.push({
+                            id: String(getVal(row, ['nProgram', 'ID']) || "S/ID").trim(),
+                            cliente: c,
+                            sede: String(getVal(row, ['Sede', 'SEDE']) || "").trim().toUpperCase(),
+                            fecha: f ? String(f).split('T')[0] : "",
+                            estado: String(getVal(row, ['Estado', 'ESTADO']) || "").trim().toUpperCase(),
+                            tecnico: String(getVal(row, ['Tecnico', 'TECNICO']) || "Sin asignar").trim(),
+                            tipoVisita: String(getVal(row, ['TipoVisita']) || "Visita Técnica").trim()
+                        });
+                    }
+                });
+
+                // Cargar SOLO programacion (Posventa) de Pilar Oyarce
+                dataProgPvFull = [];
+                progPvRaw.forEach(row => {
+                    const c = String(getVal(row, ['ClientePv', 'CLIENTE']) || "").trim().toUpperCase();
+                    if (esClienteDePilar(c)) {
+                        let f = getVal(row, ['DiaPv', 'Fecha']);
+                        let idProg = String(getVal(row, ['nProgramPv', 'ID']) || "S/ID").trim();
+                        dataProgPvFull.push({
+                            id: idProg,
+                            cliente: c,
+                            sede: String(getVal(row, ['SedePv', 'SEDE']) || "").trim().toUpperCase(),
+                            fecha: f ? String(f).split('T')[0] : "",
+                            estado: String(getVal(row, ['EstadoPv', 'ESTADO']) || "").trim().toUpperCase(),
+                            tecnico: String(getVal(row, ['ResponsablePv', 'TECNICO']) || "Sin asignar").trim(),
+                            tipoVisita: String(getVal(row, ['TipoVisitaPv']) || "Visita Posventa").trim()
+                            // Icono y enlace de PDF eliminados.
+                        });
+                    }
+                });
+
+                // Diluciones registradas
+                const dictDiluciones = {};
+                mantoRaw.forEach(row => {
+                    const eqId = String(getVal(row, ['EQUIPO ID']) || "").trim();
+                    const dilucion = String(getVal(row, ['PQDILUCION']) || "").trim();
+                    if(eqId && dilucion && dilucion !== "null" && dilucion !== "undefined" && dilucion !== "-") {
+                        dictDiluciones[eqId] = dilucion;
+                    }
+                });
+
+                // Cargar SOLO comodatos (Equipos) de Pilar Oyarce
+                dataComodatoFull = [];
+                comodRaw.forEach(row => {
+                    const c = String(getVal(row, ['CLIENTE']) || "").trim().toUpperCase();
+                    if (esClienteDePilar(c)) {
+                        let f = getVal(row, ['INSTALACION']);
+                        const eqId = String(getVal(row, ['IDENEQUIPO', 'EQUIPOID']) || "-").trim();
+                        dataComodatoFull.push({
+                            cliente: c,
+                            sede: String(getVal(row, ['SEDE']) || "").trim().toUpperCase(),
+                            equipoId: eqId, 
+                            equipoRef: String(getVal(row, ['EQUIPO']) || "").trim().toUpperCase(),
+                            area: String(getVal(row, ['AREA']) || "-").trim().toUpperCase(),
+                            subarea: String(getVal(row, ['SUB AREA', 'SUBAREA']) || "-").trim().toUpperCase(),
+                            instalacion: f ? String(f).split('T')[0] : "",
+                            costo: parseFloat(String(getVal(row, ['COSTOUND']) || "0").replace(/[^0-9.]/g, '')) || 0,
+                            dilucion: dictDiluciones[eqId] || "-"
+                        });
+                    }
+                });
+
+                populateClientFilter();
+
+            } catch (error) {
+                console.error("Error cargando datos:", error);
+                alert("Hubo un error conectando a la base de datos.");
+            } finally {
+                overlay.classList.add('opacity-0');
+                setTimeout(() => { overlay.style.display = 'none'; }, 500);
+            }
+        }
+
+        function populateClientFilter() {
+            const selCliente = document.getElementById('sel-cliente');
+            const clientesSet = new Set(dataSedesExtendida.map(s => s.cliente));
+            let opts = `<option value="">-- Selecciona un Cliente --</option>`;
+            Array.from(clientesSet).sort().forEach(c => opts += `<option value="${c}">${c}</option>`);
+            selCliente.innerHTML = opts;
+            
+            document.getElementById('sel-sede').innerHTML = `<option value="">-- Elige una sede --</option>`;
+            document.getElementById('sel-sede').disabled = true;
+            document.getElementById('cliente-profile-wrapper').classList.add('hidden');
+            document.getElementById('cliente-empty-state').classList.remove('hidden');
+        }
+
+        function updateSedeDropdown() {
+            const selCliente = document.getElementById('sel-cliente').value;
+            const selSede = document.getElementById('sel-sede');
+            
+            if(!selCliente) {
+                selSede.innerHTML = `<option value="">-- Elige una sede --</option>`;
+                selSede.disabled = true;
+                document.getElementById('cliente-profile-wrapper').classList.add('hidden');
+                document.getElementById('cliente-empty-state').classList.remove('hidden');
+                return;
+            }
+
+            const sedesDelCliente = dataSedesExtendida.filter(s => s.cliente === selCliente);
+            const sedesSet = new Set(sedesDelCliente.map(s => s.sede));
+            let opts = `<option value="">-- Selecciona Sede --</option>`;
+            Array.from(sedesSet).sort().forEach(s => opts += `<option value="${s}">${s}</option>`);
+            selSede.innerHTML = opts;
+            selSede.disabled = false;
+        }
+
+        function renderClientProfile() {
+            const cliente = document.getElementById('sel-cliente').value;
+            const Sede = document.getElementById('sel-sede').value;
+            
+            if(!cliente || !Sede) {
+                document.getElementById('cliente-profile-wrapper').classList.add('hidden');
+                document.getElementById('cliente-empty-state').classList.remove('hidden');
+                return;
+            }
+
+            document.getElementById('cliente-profile-wrapper').classList.remove('hidden');
+            document.getElementById('cliente-empty-state').classList.add('hidden');
+
+            const sedeInfo = dataSedesExtendida.find(s => s.cliente === cliente && s.sede === Sede) || {};
+            
+            // 1. Info Lateral
+            document.getElementById('cp-cliente-name').innerText = cliente;
+            document.getElementById('cp-sede-name').innerText = Sede;
+            document.getElementById('cp-frecuencia').innerText = sedeInfo.frecuencia ? `${sedeInfo.frecuencia} días` : "No registrada";
+            document.getElementById('cp-direccion').innerText = sedeInfo.ubicacion || "Ubicación no registrada.";
+            document.getElementById('cp-contacto-nombre').innerText = sedeInfo.contactoNombre || "Sin asignar";
+            document.getElementById('cp-contacto-cargo').innerText = sedeInfo.contactoCargo || "Cargo no registrado";
+            document.getElementById('cp-contacto-tel').innerText = sedeInfo.contactoTelefono || "-";
+            document.getElementById('cp-contacto-email').innerText = sedeInfo.contactoCorreo || "-";
+
+            // 2. Data General
+            const visTec = dataProgramacionFull.filter(p => p.cliente === cliente && p.sede === Sede);
+            const visPv = dataProgPvFull.filter(p => p.cliente === cliente && p.sede === Sede);
+            const equiposSede = dataComodatoFull.filter(p => p.cliente === cliente && p.sede === Sede);
+            
+            // 3. Update KPIs
+            document.getElementById('kpi-equipos').innerText = equiposSede.length;
+            document.getElementById('kpi-visitas-tec').innerText = visTec.filter(v => v.estado === 'REALIZADO' || v.estado === 'TERMINADO').length;
+            document.getElementById('kpi-visitas-pv').innerText = visPv.filter(v => v.estado === 'REALIZADO' || v.estado === 'TERMINADO').length;
+
+            // 4. Tabla Unificada de Visitas
+            const allVisitas = [...visTec.map(v => ({...v, mdl: 'Técnica'})), ...visPv.map(v => ({...v, mdl: 'Posventa'}))];
+            allVisitas.sort((a,b) => new Date(b.fecha) - new Date(a.fecha));
+            
+            const tbVisitas = document.getElementById('cp-table-visitas');
+            tbVisitas.innerHTML = '';
+            if(allVisitas.length === 0) {
+                tbVisitas.innerHTML = `<tr><td colspan="5" class="text-center py-8 text-slate-400 italic">No hay historial de visitas.</td></tr>`;
+            } else {
+                allVisitas.forEach(v => {
+                    let bClass = "bg-slate-100 text-slate-600";
+                    if(v.estado === "REALIZADO" || v.estado === "TERMINADO") bClass = "bg-emerald-100 text-emerald-700";
+                    else if(v.estado === "CANCELADO") bClass = "bg-rose-100 text-rose-700";
+                    
+                    tbVisitas.innerHTML += `
+                        <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
+                            <td class="py-3 px-6"><span class="font-bold text-slate-800 dark:text-slate-200 text-xs">${v.id}</span></td>
+                            <td class="py-3 px-6 font-medium text-slate-600 dark:text-slate-400">${formatDateStr(v.fecha)}</td>
+                            <td class="py-3 px-6"><span class="px-2 py-0.5 rounded text-[10px] font-bold ${v.mdl === 'Técnica' ? 'bg-blue-50 text-blue-600 border border-blue-200' : 'bg-purple-50 text-purple-600 border border-purple-200'}">${v.mdl}</span> <span class="text-xs text-slate-500 ml-1">${v.tipoVisita}</span></td>
+                            <td class="py-3 px-6 text-slate-600 dark:text-slate-400">${v.tecnico}</td>
+                            <td class="py-3 px-6 text-center"><span class="px-2 py-1 rounded text-[10px] uppercase font-bold ${bClass}">${v.estado}</span></td>
+                        </tr>`;
+                });
+            }
+
+            // 5. Inicializar Tabla Dinámica de Equipos
+            document.getElementById('flt-eq-tipo').value = "";
+            document.getElementById('flt-eq-area').value = "";
+            document.getElementById('flt-eq-subarea').value = "";
+            populateEquiposFilters(equiposSede);
+            renderEquiposPivot();
+
+            // 6. Gráfico Anual
+            renderYearSelector(cliente, Sede);
+            renderMonthlyChart(cliente, Sede, activeChartYear);
+        }
+
+        // ====== LÓGICA DE TABLA DINÁMICA DE EQUIPOS Y COSTOS ======
+        function populateEquiposFilters(equipos) {
+            const selTipo = document.getElementById('flt-eq-tipo');
+            const selArea = document.getElementById('flt-eq-area');
+            const selSubarea = document.getElementById('flt-eq-subarea');
+
+            const tipos = new Set();
+            const areas = new Set();
+            const subareas = new Set();
+
+            equipos.forEach(e => {
+                if(e.equipoRef && e.equipoRef !== '-') tipos.add(e.equipoRef);
+                if(e.area && e.area !== '-') areas.add(e.area);
+                if(e.subarea && e.subarea !== '-') subareas.add(e.subarea);
+            });
+
+            selTipo.innerHTML = `<option value="">Todos los Tipos</option>` + Array.from(tipos).sort().map(t => `<option value="${t}">${t}</option>`).join('');
+            selArea.innerHTML = `<option value="">Todas las Áreas</option>` + Array.from(areas).sort().map(a => `<option value="${a}">${a}</option>`).join('');
+            selSubarea.innerHTML = `<option value="">Todas las Sub Áreas</option>` + Array.from(subareas).sort().map(s => `<option value="${s}">${s}</option>`).join('');
+        }
+
+        function resetEquiposFilters() {
+            document.getElementById('flt-eq-tipo').value = "";
+            document.getElementById('flt-eq-area').value = "";
+            document.getElementById('flt-eq-subarea').value = "";
+            renderEquiposPivot();
+        }
+
+        function toggleAccordion(rowId) {
+            const el = document.getElementById(rowId);
+            const icon = document.getElementById(`icon-${rowId}`);
+            if(el.classList.contains('hidden')) {
+                el.classList.remove('hidden');
+                icon.classList.remove('fa-chevron-right');
+                icon.classList.add('fa-chevron-down', 'text-rose-500');
+            } else {
+                el.classList.add('hidden');
+                icon.classList.add('fa-chevron-right');
+                icon.classList.remove('fa-chevron-down', 'text-rose-500');
+            }
+        }
+
+        function renderEquiposPivot() {
+            const cliente = document.getElementById('sel-cliente').value;
+            const Sede = document.getElementById('sel-sede').value;
+            if(!cliente || !Sede) return;
+
+            let equipos = dataComodatoFull.filter(p => p.cliente === cliente && p.sede === Sede);
+            
+            const selTipo = document.getElementById('flt-eq-tipo').value;
+            const selArea = document.getElementById('flt-eq-area').value;
+            const selSubarea = document.getElementById('flt-eq-subarea').value;
+
+            if(selTipo) equipos = equipos.filter(e => e.equipoRef === selTipo);
+            if(selArea) equipos = equipos.filter(e => e.area === selArea);
+            if(selSubarea) equipos = equipos.filter(e => e.subarea === selSubarea);
+
+            let inversionTotal = 0;
+            const grouped = {};
+            
+            equipos.forEach(e => {
+                inversionTotal += (e.costo || 0);
+                
+                if(!grouped[e.equipoRef]) {
+                    grouped[e.equipoRef] = { 
+                        tipo: e.equipoRef, count: 0, costoTotal: 0, 
+                        areas: new Set(), subareas: new Set(), diluciones: new Set(), items: [] 
+                    };
+                }
+                
+                grouped[e.equipoRef].count++;
+                grouped[e.equipoRef].costoTotal += (e.costo || 0);
+                if(e.area && e.area !== '-') grouped[e.equipoRef].areas.add(e.area);
+                if(e.subarea && e.subarea !== '-') grouped[e.equipoRef].subareas.add(e.subarea);
+                if(e.dilucion && e.dilucion !== '-') grouped[e.equipoRef].diluciones.add(e.dilucion);
+                grouped[e.equipoRef].items.push(e);
+            });
+
+            // Actualizar Label Total
+            document.getElementById('lbl-total-inversion').innerText = `$ ${inversionTotal.toLocaleString('en-US', {minimumFractionDigits: 2})}`;
+
+            const tbody = document.getElementById('cp-table-equipos-pivot');
+            tbody.innerHTML = '';
+
+            if(Object.keys(grouped).length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="text-center py-8 text-slate-400 italic">No hay equipos registrados bajo estos filtros.</td></tr>`;
+                return;
+            }
+
+            Object.values(grouped).forEach((group, index) => {
+                const areaStr = Array.from(group.areas).join(', ') || '-';
+                const subareaStr = Array.from(group.subareas).join(', ') || '-';
+                const dilucionStr = Array.from(group.diluciones).join(', ') || '-';
+                const rowId = `group-eq-${index}`;
+
+                tbody.innerHTML += `
+                    <tr class="hover:bg-slate-50 dark:hover:bg-slate-700/30 transition cursor-pointer border-b border-slate-100 dark:border-slate-700 group" onclick="toggleAccordion('${rowId}')">
+                        <td class="py-3 px-6 font-bold text-sky-600 dark:text-sky-400 flex items-center gap-2">
+                            <i id="icon-${rowId}" class="fa-solid fa-chevron-right text-xs text-slate-400 transition-transform w-3 text-center"></i> ${group.tipo}
+                        </td>
+                        <td class="py-3 px-6 text-center"><span class="bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300 px-2.5 py-0.5 rounded text-xs font-bold">${group.count} u.</span></td>
+                        <td class="py-3 px-6 text-xs text-slate-600 dark:text-slate-400 truncate max-w-[150px]" title="${areaStr} \n ${subareaStr}">${areaStr}</td>
+                        <td class="py-3 px-6 text-xs font-mono text-emerald-600 dark:text-emerald-400 truncate max-w-[150px]" title="${dilucionStr}">${dilucionStr}</td>
+                        <td class="py-3 px-6 text-right font-black text-slate-800 dark:text-slate-200">$ ${group.costoTotal.toLocaleString('en-US', {minimumFractionDigits: 2})}</td>
+                    </tr>
+                    <tr id="${rowId}" class="hidden bg-slate-50/50 dark:bg-slate-900/30">
+                        <td colspan="5" class="p-0">
+                            <div class="px-8 py-4 border-b border-slate-200 dark:border-slate-700">
+                                <table class="w-full text-left text-xs border-collapse">
+                                    <thead>
+                                        <tr class="text-slate-400 dark:text-slate-500 border-b border-slate-200 dark:border-slate-700">
+                                            <th class="pb-2 font-bold uppercase tracking-wider">Código ID</th>
+                                            <th class="pb-2 font-bold uppercase tracking-wider">Área / Ubicación</th>
+                                            <th class="pb-2 font-bold uppercase tracking-wider">Sub Área</th>
+                                            <th class="pb-2 font-bold uppercase tracking-wider">Dilución Aplicada</th>
+                                            <th class="pb-2 font-bold uppercase tracking-wider text-right">F. Instalación</th>
+                                            <th class="pb-2 font-bold uppercase tracking-wider text-right">Costo Unit.</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        ${group.items.map(i => `
+                                            <tr class="border-b border-slate-100 dark:border-slate-800/50 last:border-0 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                                                <td class="py-2.5 font-mono font-bold text-slate-700 dark:text-slate-300">${i.equipoId}</td>
+                                                <td class="py-2.5 text-slate-600 dark:text-slate-400">${i.area}</td>
+                                                <td class="py-2.5 text-slate-600 dark:text-slate-400">${i.subarea}</td>
+                                                <td class="py-2.5 font-mono font-semibold text-emerald-600 dark:text-emerald-400">${i.dilucion}</td>
+                                                <td class="py-2.5 text-right text-slate-500 font-medium">${formatDateStr(i.instalacion)}</td>
+                                                <td class="py-2.5 text-right font-bold text-slate-700 dark:text-slate-300">$ ${(i.costo||0).toLocaleString('en-US', {minimumFractionDigits:2})}</td>
+                                            </tr>
+                                        `).join('')}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+        // ===================================================
+
+        function switchClientTab(tabId) {
+            document.querySelectorAll('.c-tab-content').forEach(el => el.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+            
+            document.querySelectorAll('.c-tab-btn').forEach(b => {
+                b.classList.remove('text-rose-600', 'dark:text-rose-400', 'border-rose-600', 'dark:border-rose-400', 'bg-white', 'dark:bg-slate-800');
+                b.classList.add('text-slate-500', 'border-transparent', 'hover:bg-slate-50', 'dark:hover:bg-slate-700/50');
+            });
+            const activeBtn = document.getElementById(`btn-${tabId}`);
+            activeBtn.classList.add('text-rose-600', 'dark:text-rose-400', 'border-rose-600', 'dark:border-rose-400', 'bg-white', 'dark:bg-slate-800');
+            activeBtn.classList.remove('text-slate-500', 'border-transparent', 'hover:bg-slate-50');
+        }
+
+        function formatDateStr(dateStr) {
+            if(!dateStr || dateStr === 'Nunca' || dateStr === '-') return dateStr;
+            const p = String(dateStr).split('-');
+            if(p.length < 3) return dateStr;
+            return `${p[2]} ${['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'][parseInt(p[1])-1]} ${p[0]}`;
+        }
+
+        // GRÁFICO
+        function renderYearSelector(cliente, Sede) {
+            const container = document.getElementById('chart-year-selector');
+            const yearsSet = new Set([new Date().getFullYear()]); 
+            dataProgramacionFull.concat(dataProgPvFull).forEach(p => {
+                if (p.cliente === cliente && p.sede === Sede && p.fecha) yearsSet.add(new Date(p.fecha + 'T12:00:00').getFullYear());
+            });
+            container.innerHTML = '';
+            Array.from(yearsSet).sort((a,b) => b - a).forEach(yr => {
+                const btn = document.createElement('button');
+                btn.className = `px-2.5 py-1 text-xs font-bold rounded-md transition ${yr === activeChartYear ? 'bg-rose-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-200 dark:text-slate-400 dark:hover:bg-slate-800'}`;
+                btn.innerText = yr;
+                btn.onclick = () => { activeChartYear = yr; renderYearSelector(cliente, Sede); renderMonthlyChart(cliente, Sede, yr); };
+                container.appendChild(btn);
+            });
+        }
+
+        function renderMonthlyChart(cliente, Sede, year) {
+            const ctx = document.getElementById('monthlyVisitsChart');
+            
+            const vTec = dataProgramacionFull.filter(p => p.cliente === cliente && p.sede === Sede && (p.estado === 'REALIZADO' || p.estado === 'TERMINADO') && p.fecha && new Date(p.fecha + 'T12:00:00').getFullYear() === year);
+            const vPv = dataProgPvFull.filter(p => p.cliente === cliente && p.sede === Sede && (p.estado === 'REALIZADO' || p.estado === 'TERMINADO') && p.fecha && new Date(p.fecha + 'T12:00:00').getFullYear() === year);
+            
+            const arrTec = Array(12).fill(0), arrPv = Array(12).fill(0);
+            vTec.forEach(v => arrTec[new Date(v.fecha + 'T12:00:00').getMonth()]++);
+            vPv.forEach(v => arrPv[new Date(v.fecha + 'T12:00:00').getMonth()]++);
+
+            const conf = {
+                type: 'bar',
+                data: {
+                    labels: ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'],
+                    datasets: [
+                        { label: 'Técnicas', data: arrTec, backgroundColor: '#3b82f6', borderRadius: 4 },
+                        { label: 'Posventa', data: arrPv, backgroundColor: '#a855f7', borderRadius: 4 }
+                    ]
+                },
+                options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+            };
+
+            if (monthlyChartInstance) monthlyChartInstance.destroy();
+            monthlyChartInstance = new Chart(ctx, conf);
+        }
+
+        window.onload = () => { fetchRealData(); };
+    </script>
+</body>
+</html>
