@@ -41,7 +41,7 @@
     <div id="loading-overlay" class="fixed inset-0 bg-slate-900/95 z-[100] flex flex-col items-center justify-center text-white transition-opacity duration-300">
         <i class="fa-solid fa-circle-notch fa-spin text-5xl mb-4 text-rose-500"></i>
         <h2 class="text-2xl font-bold tracking-widest">PILAR OYARCE</h2>
-        <p class="text-sm text-slate-400 mt-2">Cargando cartera de clientes exclusiva...</p>
+        <p class="text-sm text-slate-400 mt-2">Cargando y sincronizando cartera de clientes...</p>
     </div>
 
     <!-- Encabezado Personalizado para Pilar Oyarce -->
@@ -94,7 +94,7 @@
                 <i class="fa-solid fa-handshake"></i>
             </div>
             <h3 class="text-xl font-bold text-slate-800 dark:text-slate-200">¡Hola, Pilar!</h3>
-            <p class="text-sm text-slate-500 dark:text-slate-400 mt-2 max-w-sm">Utiliza los selectores de arriba para escoger uno de tus clientes asignados y visualizar todo su resumen de operaciones y equipos.</p>
+            <p class="text-sm text-slate-500 dark:text-slate-400 mt-2 max-w-sm" id="lbl-estado-vacio">Utiliza los selectores de arriba para escoger uno de tus clientes asignados y visualizar todo su resumen de operaciones y equipos.</p>
         </div>
 
         <!-- Dashboard del Cliente (Oculto hasta seleccionar) -->
@@ -185,6 +185,16 @@
 
                 <!-- Contenido: Visitas -->
                 <div id="c-visitas" class="c-tab-content active p-0">
+                    <div class="p-4 bg-slate-50 dark:bg-slate-900/50 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between">
+                        <div class="w-full md:w-72">
+                            <label class="block text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1">Filtrar por Módulo / Tipo</label>
+                            <select id="flt-visita-tipo" onchange="renderVisitasTable()" class="w-full bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-800 dark:text-slate-200 rounded-lg p-2 text-xs focus:ring-rose-500 focus:border-rose-500 shadow-sm transition">
+                                <option value="">Todas las opciones (Técnica y Posventa)</option>
+                                <option value="Técnica">Técnica</option>
+                                <option value="Posventa">Posventa</option>
+                            </select>
+                        </div>
+                    </div>
                     <div class="overflow-x-auto max-h-[400px] overflow-y-auto">
                         <table class="w-full text-left border-collapse whitespace-nowrap">
                             <thead class="sticky top-0 z-10"><tr class="bg-slate-100 dark:bg-slate-700 border-b border-slate-200 dark:border-slate-600 text-slate-500 dark:text-slate-300 text-[11px] font-bold uppercase tracking-wider"><th class="py-3 px-6">ID Programa</th><th class="py-3 px-6">Fecha</th><th class="py-3 px-6">Módulo / Tipo</th><th class="py-3 px-6">Técnico</th><th class="py-3 px-6 text-center">Estado</th></tr></thead>
@@ -272,14 +282,9 @@
             if(monthlyChartInstance) monthlyChartInstance.update();
         }
 
-        const APP_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbww5HAoP7cLnhF4AmcQJLVY1d9RF1ZxRfmKVLokMwkp_kQpKovow8oURUUidzugYY6gzg/exec"; 
+        const APP_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz9EKZS2z9ngoY6iVzzgXMmFHpelUQKgf2FBSjbdiqOWQaDulQHt8-i0dLSN0RuNKhJvA/exec"; 
 
-        // Cartera estricta y exclusiva de PILAR OYARCE extraida de SPARTAN.xlsx
-        const CARTERA_PILAR_OYARCE = [
-            'SAN FERNANDO', 'REDONDOS', 'ARA EXPORT', 'BIMBO', 'ALIOVO', 
-            'AIB', 'PACCU S A', 'ARA FOODS', 'SOLUTANKS DEL PERU SAC', 
-            'BRANCHOUT FOOD', 'ALICORP S.A.A.'
-        ];
+        let CARTERA_DINAMICA_ASESOR = [];
 
         let dataProgramacionFull = []; 
         let dataProgPvFull = []; 
@@ -300,10 +305,9 @@
             return null;
         }
 
-        // Verifica si un cliente pertenece a Pilar Oyarce
-        function esClienteDePilar(clienteStr) {
+        function esClienteDelAsesor(clienteStr) {
             if(!clienteStr) return false;
-            return CARTERA_PILAR_OYARCE.includes(clienteStr.trim().toUpperCase());
+            return CARTERA_DINAMICA_ASESOR.includes(clienteStr.trim().toUpperCase());
         }
 
         async function fetchRealData() {
@@ -316,17 +320,40 @@
                 if (!response.ok) throw new Error("Error en red");
                 const data = await response.json();
                 
+                const clientesRaw = data.clientes || data.CLIENTES || [];
                 const sedesRaw = data.sedes || data.SEDES || [];
                 const progRaw = data.programacion || data.PROGRAMACION || [];
                 const progPvRaw = data.programacion_pv || data['PROGRAMACION PV'] || []; 
                 const comodRaw = data.comodato || data.COMODATO || [];
                 const mantoRaw = data.mantenimiento || data.MANTENIMIENTO || [];
 
-                // Cargar SOLO sedes de los clientes de Pilar Oyarce
+                CARTERA_DINAMICA_ASESOR = [];
+                if (clientesRaw && clientesRaw.length > 0) {
+                    clientesRaw.forEach(row => {
+                        const asesor = String(getVal(row, ['ASESOR']) || "").trim().toUpperCase();
+                        const nomClien = String(getVal(row, ['NAME CLIENT', 'CLIENTE']) || "").trim().toUpperCase();
+                        if (asesor.includes('MERY LARA') && nomClien) {
+                            CARTERA_DINAMICA_ASESOR.push(nomClien);
+                        }
+                    });
+                }
+                
+                if (CARTERA_DINAMICA_ASESOR.length === 0) {
+                    CARTERA_DINAMICA_ASESOR = [
+                        'GREEN PERU', 'AGRO EMPAQUES', 'OREGON FOOD', 'VERMI - VERDE PURO', 'PACKING DEL CARMEN',
+                        'ESMERALDA CORP', 'QUEIROLO', 'GREENCLOVER', 'WHITE ROLLING PIN S.R.L.', 'COSTA VIVA',
+                        'NUNA TERRA', 'SUTRIMEX PERU SAC', 'INVERSIONES FRIGORIFICAS PRC SAC',
+                        'LABORATORIOS MEDICO BIOLOGICOS H. COLICHON SAC', 'LA CAMPIÑA PERU SAC', 'LAIVE S A',
+                        'GLORIA S.A.', 'PROCESADORA TORRE BLANCA S.A.C', 'ASEPTIC PERUVIAN FRUIT S.A.',
+                        'FOODSMART S.A.C', 'AQU ANQA S.A.C.', 'PIZZA RAUL E.I.R.L.', 'P&D ANDINA ALIMENTOS S.A.',
+                        'AGRICOLA SANTA AZUL S.A.C.', 'LACTEOS PIAMONTE SAC'
+                    ];
+                }
+
                 dataSedesExtendida = [];
                 sedesRaw.forEach(row => {
                     const c = String(getVal(row, ['CLIENTE', 'Cliente']) || "").trim().toUpperCase();
-                    if (esClienteDePilar(c)) {
+                    if (esClienteDelAsesor(c)) {
                         dataSedesExtendida.push({
                             cliente: c,
                             sede: String(getVal(row, ['SEDE', 'Sede']) || "").trim().toUpperCase(),
@@ -341,11 +368,10 @@
                 });
                 dataSedesExtendida = dataSedesExtendida.filter(s => s.cliente && s.sede);
 
-                // Cargar SOLO programacion (Técnica) de Pilar Oyarce
                 dataProgramacionFull = [];
                 progRaw.forEach(row => {
                     const c = String(getVal(row, ['Cliente', 'CLIENTE']) || "").trim().toUpperCase();
-                    if (esClienteDePilar(c)) {
+                    if (esClienteDelAsesor(c)) {
                         let f = getVal(row, ['Dia', 'Fecha']);
                         dataProgramacionFull.push({
                             id: String(getVal(row, ['nProgram', 'ID']) || "S/ID").trim(),
@@ -354,16 +380,15 @@
                             fecha: f ? String(f).split('T')[0] : "",
                             estado: String(getVal(row, ['Estado', 'ESTADO']) || "").trim().toUpperCase(),
                             tecnico: String(getVal(row, ['Tecnico', 'TECNICO']) || "Sin asignar").trim(),
-                            tipoVisita: String(getVal(row, ['TipoVisita']) || "Visita Técnica").trim()
+                            tipoVisita: "Técnica"
                         });
                     }
                 });
 
-                // Cargar SOLO programacion (Posventa) de Pilar Oyarce
                 dataProgPvFull = [];
                 progPvRaw.forEach(row => {
                     const c = String(getVal(row, ['ClientePv', 'CLIENTE']) || "").trim().toUpperCase();
-                    if (esClienteDePilar(c)) {
+                    if (esClienteDelAsesor(c)) {
                         let f = getVal(row, ['DiaPv', 'Fecha']);
                         let idProg = String(getVal(row, ['nProgramPv', 'ID']) || "S/ID").trim();
                         dataProgPvFull.push({
@@ -373,13 +398,11 @@
                             fecha: f ? String(f).split('T')[0] : "",
                             estado: String(getVal(row, ['EstadoPv', 'ESTADO']) || "").trim().toUpperCase(),
                             tecnico: String(getVal(row, ['ResponsablePv', 'TECNICO']) || "Sin asignar").trim(),
-                            tipoVisita: String(getVal(row, ['TipoVisitaPv']) || "Visita Posventa").trim()
-                            // Icono y enlace de PDF eliminados.
+                            tipoVisita: "Posventa"
                         });
                     }
                 });
 
-                // Diluciones registradas
                 const dictDiluciones = {};
                 mantoRaw.forEach(row => {
                     const eqId = String(getVal(row, ['EQUIPO ID']) || "").trim();
@@ -389,11 +412,10 @@
                     }
                 });
 
-                // Cargar SOLO comodatos (Equipos) de Pilar Oyarce
                 dataComodatoFull = [];
                 comodRaw.forEach(row => {
                     const c = String(getVal(row, ['CLIENTE']) || "").trim().toUpperCase();
-                    if (esClienteDePilar(c)) {
+                    if (esClienteDelAsesor(c)) {
                         let f = getVal(row, ['INSTALACION']);
                         const eqId = String(getVal(row, ['IDENEQUIPO', 'EQUIPOID']) || "-").trim();
                         dataComodatoFull.push({
@@ -469,7 +491,6 @@
 
             const sedeInfo = dataSedesExtendida.find(s => s.cliente === cliente && s.sede === Sede) || {};
             
-            // 1. Info Lateral
             document.getElementById('cp-cliente-name').innerText = cliente;
             document.getElementById('cp-sede-name').innerText = Sede;
             document.getElementById('cp-frecuencia').innerText = sedeInfo.frecuencia ? `${sedeInfo.frecuencia} días` : "No registrada";
@@ -479,52 +500,69 @@
             document.getElementById('cp-contacto-tel').innerText = sedeInfo.contactoTelefono || "-";
             document.getElementById('cp-contacto-email').innerText = sedeInfo.contactoCorreo || "-";
 
-            // 2. Data General
             const visTec = dataProgramacionFull.filter(p => p.cliente === cliente && p.sede === Sede);
             const visPv = dataProgPvFull.filter(p => p.cliente === cliente && p.sede === Sede);
             const equiposSede = dataComodatoFull.filter(p => p.cliente === cliente && p.sede === Sede);
             
-            // 3. Update KPIs
             document.getElementById('kpi-equipos').innerText = equiposSede.length;
             document.getElementById('kpi-visitas-tec').innerText = visTec.filter(v => v.estado === 'REALIZADO' || v.estado === 'TERMINADO').length;
             document.getElementById('kpi-visitas-pv').innerText = visPv.filter(v => v.estado === 'REALIZADO' || v.estado === 'TERMINADO').length;
 
-            // 4. Tabla Unificada de Visitas
-            const allVisitas = [...visTec.map(v => ({...v, mdl: 'Técnica'})), ...visPv.map(v => ({...v, mdl: 'Posventa'}))];
-            allVisitas.sort((a,b) => new Date(b.fecha) - new Date(a.fecha));
-            
-            const tbVisitas = document.getElementById('cp-table-visitas');
-            tbVisitas.innerHTML = '';
-            if(allVisitas.length === 0) {
-                tbVisitas.innerHTML = `<tr><td colspan="5" class="text-center py-8 text-slate-400 italic">No hay historial de visitas.</td></tr>`;
-            } else {
-                allVisitas.forEach(v => {
-                    let bClass = "bg-slate-100 text-slate-600";
-                    if(v.estado === "REALIZADO" || v.estado === "TERMINADO") bClass = "bg-emerald-100 text-emerald-700";
-                    else if(v.estado === "CANCELADO") bClass = "bg-rose-100 text-rose-700";
-                    
-                    tbVisitas.innerHTML += `
-                        <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
-                            <td class="py-3 px-6"><span class="font-bold text-slate-800 dark:text-slate-200 text-xs">${v.id}</span></td>
-                            <td class="py-3 px-6 font-medium text-slate-600 dark:text-slate-400">${formatDateStr(v.fecha)}</td>
-                            <td class="py-3 px-6"><span class="px-2 py-0.5 rounded text-[10px] font-bold ${v.mdl === 'Técnica' ? 'bg-blue-50 text-blue-600 border border-blue-200' : 'bg-purple-50 text-purple-600 border border-purple-200'}">${v.mdl}</span> <span class="text-xs text-slate-500 ml-1">${v.tipoVisita}</span></td>
-                            <td class="py-3 px-6 text-slate-600 dark:text-slate-400">${v.tecnico}</td>
-                            <td class="py-3 px-6 text-center"><span class="px-2 py-1 rounded text-[10px] uppercase font-bold ${bClass}">${v.estado}</span></td>
-                        </tr>`;
-                });
-            }
+            document.getElementById('flt-visita-tipo').value = "";
+            renderVisitasTable();
 
-            // 5. Inicializar Tabla Dinámica de Equipos
             document.getElementById('flt-eq-tipo').value = "";
             document.getElementById('flt-eq-area').value = "";
             document.getElementById('flt-eq-subarea').value = "";
             populateEquiposFilters(equiposSede);
             renderEquiposPivot();
 
-            // 6. Gráfico Anual
             renderYearSelector(cliente, Sede);
             renderMonthlyChart(cliente, Sede, activeChartYear);
         }
+
+        // ====== LÓGICA DE FILTRADO DE VISITAS (Técnica / Posventa) ======
+        function renderVisitasTable() {
+            const cliente = document.getElementById('sel-cliente').value;
+            const Sede = document.getElementById('sel-sede').value;
+            if(!cliente || !Sede) return;
+
+            const visTec = dataProgramacionFull.filter(p => p.cliente === cliente && p.sede === Sede);
+            const visPv = dataProgPvFull.filter(p => p.cliente === cliente && p.sede === Sede);
+            
+            let allVisitas = [...visTec.map(v => ({...v, mdl: 'Técnica'})), ...visPv.map(v => ({...v, mdl: 'Posventa'}))];
+            
+            const filtroTipo = document.getElementById('flt-visita-tipo').value;
+            if(filtroTipo) {
+                allVisitas = allVisitas.filter(v => v.mdl === filtroTipo);
+            }
+            
+            allVisitas.sort((a,b) => new Date(b.fecha) - new Date(a.fecha));
+
+            const tbVisitas = document.getElementById('cp-table-visitas');
+            tbVisitas.innerHTML = '';
+            if(allVisitas.length === 0) {
+                tbVisitas.innerHTML = `<tr><td colspan="5" class="text-center py-8 text-slate-400 italic">No hay historial de visitas con este filtro.</td></tr>`;
+            } else {
+                allVisitas.forEach(v => {
+                    let bClass = "bg-slate-100 text-slate-600";
+                    if(v.estado === "REALIZADO" || v.estado === "TERMINADO") bClass = "bg-emerald-100 text-emerald-700";
+                    else if(v.estado === "CANCELADO") bClass = "bg-rose-100 text-rose-700";
+                    
+                    const badgeClass = v.mdl === 'Técnica' ? 'bg-blue-50 text-blue-600 border border-blue-200' : 'bg-purple-50 text-purple-600 border border-purple-200';
+
+                    tbVisitas.innerHTML += `
+                        <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
+                            <td class="py-3 px-6"><span class="font-bold text-slate-800 dark:text-slate-200 text-xs">${v.id}</span></td>
+                            <td class="py-3 px-6 font-medium text-slate-600 dark:text-slate-400">${formatDateStr(v.fecha)}</td>
+                            <td class="py-3 px-6"><span class="px-2.5 py-1 rounded text-xs font-bold ${badgeClass}">${v.mdl}</span></td>
+                            <td class="py-3 px-6 text-slate-600 dark:text-slate-400">${v.tecnico}</td>
+                            <td class="py-3 px-6 text-center"><span class="px-2 py-1 rounded text-[10px] uppercase font-bold ${bClass}">${v.estado}</span></td>
+                        </tr>`;
+                });
+            }
+        }
+        // ==========================================
 
         // ====== LÓGICA DE TABLA DINÁMICA DE EQUIPOS Y COSTOS ======
         function populateEquiposFilters(equipos) {
@@ -604,7 +642,6 @@
                 grouped[e.equipoRef].items.push(e);
             });
 
-            // Actualizar Label Total
             document.getElementById('lbl-total-inversion').innerText = `$ ${inversionTotal.toLocaleString('en-US', {minimumFractionDigits: 2})}`;
 
             const tbody = document.getElementById('cp-table-equipos-pivot');
