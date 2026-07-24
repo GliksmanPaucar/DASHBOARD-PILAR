@@ -325,14 +325,12 @@
                 const progRaw = data.programacion || data.PROGRAMACION || [];
                 const progPvRaw = data.programacion_pv || data['PROGRAMACION PV'] || []; 
                 const comodRaw = data.comodato || data.COMODATO || [];
-                const mantoRaw = data.mantenimiento || data.MANTENIMIENTO || [];
 
                 CARTERA_DINAMICA_ASESOR = [];
                 if (clientesRaw && clientesRaw.length > 0) {
                     clientesRaw.forEach(row => {
                         const asesor = String(getVal(row, ['ASESOR']) || "").trim().toUpperCase();
                         const nomClien = String(getVal(row, ['NAME CLIENT', 'CLIENTE']) || "").trim().toUpperCase();
-                        // Filtrar estrictamente por PILAR OYARCE
                         if (asesor.includes('PILAR OYARCE') && nomClien) {
                             CARTERA_DINAMICA_ASESOR.push(nomClien);
                         }
@@ -400,21 +398,17 @@
                     }
                 });
 
-                const dictDiluciones = {};
-                mantoRaw.forEach(row => {
-                    const eqId = String(getVal(row, ['EQUIPO ID']) || "").trim();
-                    const dilucion = String(getVal(row, ['PQDILUCION']) || "").trim();
-                    if(eqId && dilucion && dilucion !== "null" && dilucion !== "undefined" && dilucion !== "-") {
-                        dictDiluciones[eqId] = dilucion;
-                    }
-                });
-
                 dataComodatoFull = [];
                 comodRaw.forEach(row => {
                     const c = String(getVal(row, ['CLIENTE']) || "").trim().toUpperCase();
                     if (esClienteDelAsesor(c)) {
                         let f = getVal(row, ['INSTALACION']);
                         const eqId = String(getVal(row, ['IDENEQUIPO', 'EQUIPOID']) || "-").trim();
+                        
+                        // Extraer dilucion directo desde la tabla COMODATO (Añadidos múltiples posibles nombres de columna)
+                        let dilucion = String(getVal(row, ['DILUCION', 'DOSIFICACION', 'PQDILUCION', 'DILUCIONPQ', 'DESCRIPCION']) || "-").trim();
+                        if(dilucion === "null" || dilucion === "undefined" || dilucion === "") dilucion = "-";
+
                         dataComodatoFull.push({
                             cliente: c,
                             sede: String(getVal(row, ['SEDE']) || "").trim().toUpperCase(),
@@ -424,7 +418,7 @@
                             subarea: String(getVal(row, ['SUB AREA', 'SUBAREA']) || "-").trim().toUpperCase(),
                             instalacion: f ? String(f).split('T')[0] : "",
                             costo: parseFloat(String(getVal(row, ['COSTOUND']) || "0").replace(/[^0-9.]/g, '')) || 0,
-                            dilucion: dictDiluciones[eqId] || "-"
+                            dilucion: dilucion
                         });
                     }
                 });
